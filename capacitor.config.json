@@ -1,0 +1,6 @@
+{
+  "appId": "id.my.omniapp.musik",
+  "appName": "Playsify",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

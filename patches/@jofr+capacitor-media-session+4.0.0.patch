@@ -1,0 +1,103 @@
+diff --git a/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionPlugin.java b/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionPlugin.java
+index 6f54b7f..38509ba 100644
+--- a/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionPlugin.java
++++ b/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionPlugin.java
+@@ -64,6 +64,7 @@ public class MediaSessionPlugin extends Plugin {
+         @Override
+         public void onServiceDisconnected(ComponentName componentName) {
+             Log.d(TAG, "Disconnected from MediaSessionService");
++            service = null;
+         }
+     };
+ 
+@@ -83,7 +84,12 @@ public class MediaSessionPlugin extends Plugin {
+ 
+     public void startMediaService() {
+         Intent intent = new Intent(getActivity(), MediaSessionService.class);
+-        ContextCompat.startForegroundService(getContext(), intent);
++        try {
++            ContextCompat.startForegroundService(getContext(), intent);
++        } catch (Exception e) {
++            // Android 12+ melarang memulai foreground service dari latar belakang
++            Log.w(TAG, "startForegroundService ditolak, lanjut tanpa foreground", e);
++        }
+         getContext().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
+     }
+ 
+@@ -161,7 +167,8 @@ public class MediaSessionPlugin extends Plugin {
+         if (startServiceOnlyDuringPlayback && service == null && playback) {
+             startMediaService();
+         } else if (startServiceOnlyDuringPlayback && service != null && !playback) {
+-            getContext().unbindService(serviceConnection);
++            try { service.destroy(); } catch (Exception e) { Log.w(TAG, "destroy gagal", e); }
++            try { getContext().unbindService(serviceConnection); } catch (Exception e) { Log.w(TAG, "unbind gagal", e); }
+             service = null;
+         } else if (service != null) {
+             updateServicePlaybackState();
+diff --git a/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionService.java b/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionService.java
+index cb0417f..fd1df97 100644
+--- a/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionService.java
++++ b/node_modules/@jofr/capacitor-media-session/android/src/main/java/io/github/jofr/capacitor/mediasessionplugin/MediaSessionService.java
+@@ -1,6 +1,7 @@
+ package io.github.jofr.capacitor.mediasessionplugin;
+ 
+ import android.annotation.SuppressLint;
++import android.app.Notification;
+ import android.app.NotificationChannel;
+ import android.app.NotificationManager;
+ import android.app.PendingIntent;
+@@ -108,10 +109,14 @@ public class MediaSessionService extends Service {
+                 .setContentIntent(PendingIntent.getActivity(getApplicationContext(), 0, intent, PendingIntent.FLAG_IMMUTABLE))
+                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+ 
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-          startForeground(NOTIFICATION_ID, notificationBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+-        } else {
+-          startForeground(NOTIFICATION_ID, notificationBuilder.build());
++        try {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++              startForeground(NOTIFICATION_ID, notificationBuilder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
++            } else {
++              startForeground(NOTIFICATION_ID, notificationBuilder.build());
++            }
++        } catch (Exception e) {
++            android.util.Log.w("MediaSessionService", "startForeground ditolak", e);
+         }
+ 
+         notificationActions.put("play", new NotificationCompat.Action(
+@@ -153,8 +158,34 @@ public class MediaSessionService extends Service {
+ 
+     @Override
+     public int onStartCommand(Intent intent, int flags, int startId) {
++        if (mediaSession == null) {
++            // Dimulai oleh tombol media (mis. earbud Bluetooth) sebelum aplikasi siap.
++            // Android mewajibkan startForeground() dipanggil, kalau tidak aplikasi ditutup paksa.
++            try {
++                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++                    nm.createNotificationChannel(new NotificationChannel("playback", "Playback", NotificationManager.IMPORTANCE_LOW));
++                }
++                Notification n = new NotificationCompat.Builder(this, "playback")
++                        .setSmallIcon(R.drawable.ic_baseline_volume_up_24)
++                        .setContentTitle("Playsify")
++                        .build();
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                    startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
++                } else {
++                    startForeground(NOTIFICATION_ID, n);
++                }
++            } catch (Exception e) {
++                android.util.Log.w("MediaSessionService", "startForeground awal ditolak", e);
++            }
++            if (intent != null && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())) {
++                stopForeground(true);
++                stopSelf(startId);
++            }
++            return START_NOT_STICKY;
++        }
+         MediaButtonReceiver.handleIntent(mediaSession, intent);
+-        return super.onStartCommand(intent, flags, startId);
++        return START_NOT_STICKY;
+     }
+ 
+     public void setPlaybackState(int playbackState) {

@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Playsify</title>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#171a21; --bg3:#20242d; --line:#2a2f3a;
+  --tx:#eef0f4; --tx2:#9aa3b2; --tx3:#6b7383;
+  --acc:#2fd38a; --acc2:#1fa86c; --danger:#ff6b6b;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit}
+svg{width:24px;height:24px;fill:currentColor;flex:none}
+.hidden{display:none!important}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--safe-t)) 16px 0}
+.toprow{display:flex;align-items:center;gap:8px}
+.toprow h1{font-size:20px;margin:0;flex:1;font-weight:700;letter-spacing:.2px}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--tx2)}
+.iconbtn:active{background:var(--bg3)}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{padding:8px 14px;border-radius:20px;background:var(--bg3);color:var(--tx2);font-weight:600;font-size:14px}
+.tab.on{background:var(--acc);color:#06210f}
+.search{margin:10px 0 8px;display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);
+  border-radius:12px;padding:0 12px}
+.search svg{width:20px;height:20px;color:var(--tx3)}
+.search input{flex:1;background:none;border:0;outline:0;padding:11px 0}
+
+/* ---------- lists ---------- */
+main{padding:0 8px calc(90px + var(--safe-b))}
+.row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px}
+.row:active{background:var(--bg2)}
+.row.playing .ttl{color:var(--acc)}
+.thumb{width:46px;height:46px;border-radius:8px;background:var(--bg3) center/cover no-repeat;flex:none;
+  display:grid;place-items:center;color:var(--tx3)}
+.thumb svg{width:22px;height:22px}
+.meta{flex:1;min-width:0}
+.ttl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--tx2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--tx3)}
+.more:active{background:var(--bg3)}
+.empty{text-align:center;color:var(--tx2);padding:48px 24px}
+.empty p{margin:6px 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:24px;
+  background:var(--acc);color:#06210f;font-weight:700}
+.btn.ghost{background:var(--bg3);color:var(--tx)}
+.btn.danger{background:var(--danger);color:#2a0606}
+.btn svg{width:20px;height:20px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:4px 8px 10px}
+.count{color:var(--tx3);font-size:13px;padding:0 8px 6px}
+.plhead{padding:6px 8px 12px}
+.plhead h2{margin:4px 0 2px;font-size:22px}
+.back{display:flex;align-items:center;gap:4px;color:var(--tx2);padding:6px 0}
+
+/* ---------- mini player ---------- */
+#mini{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--safe-b));z-index:6;background:var(--bg3);
+  border-radius:14px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;box-shadow:0 8px 24px #0008;overflow:hidden}
+#mini .thumb{width:42px;height:42px}
+#mini .prog{position:absolute;left:0;bottom:0;height:2px;background:var(--acc);width:0}
+#mini .meta{cursor:pointer}
+
+/* ---------- full player ---------- */
+#player{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,#1b2a24 0%,var(--bg) 55%);
+  display:flex;flex-direction:column;padding:calc(8px + var(--safe-t)) 20px calc(16px + var(--safe-b));
+  transform:translateY(100%);transition:transform .28s ease}
+#player.open{transform:none}
+.phead{display:flex;align-items:center;justify-content:space-between}
+.phead .lbl{color:var(--tx2);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:8px 0}
+#cover{width:min(78vw,46vh);aspect-ratio:1;border-radius:16px;background:var(--bg3) center/cover no-repeat;
+  box-shadow:0 18px 40px #0009;display:grid;place-items:center;color:var(--tx3)}
+#cover svg{width:30%;height:30%}
+#lyr{width:100%;height:100%;overflow-y:auto;padding:30vh 4px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+#lyr::-webkit-scrollbar{display:none}
+.ln{font-size:22px;font-weight:700;color:#ffffff4d;margin:0 0 16px;line-height:1.3;transition:color .2s,transform .2s;transform-origin:left;cursor:pointer}
+.ln.on{color:#fff;transform:scale(1.03)}
+.ln.past{color:#ffffff80}
+.ln.gap{min-height:1em}
+#lyr.plain .ln{font-size:18px;font-weight:500;color:#ffffffd0;cursor:default}
+.lyrmsg{text-align:center;color:var(--tx2);padding:0 10px}
+.lyrmsg .btn{margin:6px 4px}
+.pinfo{display:flex;align-items:center;gap:10px;margin-top:4px}
+.pinfo .meta .ttl{font-size:20px}
+.pinfo .meta .sub{font-size:15px}
+.seek{margin-top:14px}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:24px;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--tx) var(--p,0%),#ffffff33 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;margin-top:-5px}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#ffffff33}
+input[type=range]::-moz-range-progress{height:4px;background:var(--tx)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+.times{display:flex;justify-content:space-between;color:var(--tx2);font-size:12px;font-variant-numeric:tabular-nums}
+.ctrls{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}
+.ctrls .iconbtn{width:48px;height:48px;color:var(--tx)}
+.ctrls .iconbtn.dim{color:var(--tx3)}
+.ctrls .iconbtn.act{color:var(--acc)}
+.ctrls svg{width:28px;height:28px}
+#bPlay{width:68px;height:68px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
+#bPlay svg{width:34px;height:34px}
+.pfoot{display:flex;justify-content:space-between;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:#ffffff14;font-size:13px;font-weight:600}
+.chip.on{background:var(--acc);color:#06210f}
+.chip svg{width:18px;height:18px}
+.chip.kara.on{background:#ff4fa3;color:#2a0616}
+.krow{display:flex;align-items:center;gap:10px;margin:0 8px 14px}
+.krow span{flex:1}
+.krow b{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.krow input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#ff4fa3 var(--p,0%),#ffffff33 var(--p,0%))}
+.rep1{position:relative}
+.rep1::after{content:"1";position:absolute;font-size:9px;font-weight:800;top:13px;left:50%;transform:translateX(-50%)}
+
+/* ---------- sheets / modals ---------- */
+#scrim{position:fixed;inset:0;background:#0009;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+#scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--bg2);border-radius:18px 18px 0 0;
+  padding:8px 12px calc(14px + var(--safe-b));max-height:85vh;overflow:auto;transform:translateY(100%);transition:transform .22s}
+.sheet.on{transform:none}
+.sheet .grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet h3{margin:4px 8px 10px;font-size:17px}
+.sheet p{margin:4px 8px 12px;color:var(--tx2)}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 10px;border-radius:10px}
+.opt:active{background:var(--bg3)}
+.opt svg{color:var(--tx2)}
+.opt.danger,.opt.danger svg{color:var(--danger)}
+.field{display:block;margin:0 8px 12px}
+.field span{display:block;font-size:12px;color:var(--tx2);margin-bottom:4px}
+.field input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:0}
+.field input:focus{border-color:var(--acc)}
+textarea{width:calc(100% - 16px);margin:0 8px 12px;min-height:180px;background:var(--bg);border:1px solid var(--line);
+  border-radius:10px;padding:10px;color:var(--tx);font:13px/1.4 ui-monospace,monospace;outline:0}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin:6px 8px 0}
+.res{display:block;width:100%;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);margin:0 0 8px}
+.res:active{background:var(--bg3)}
+.res b{display:block}
+.res small{color:var(--tx2)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;background:var(--acc);color:#06210f;font-weight:700;margin-left:4px}
+.tag.p{background:var(--bg3);color:var(--tx2)}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:12px 10px}
+.switch input{width:22px;height:22px;accent-color:var(--acc)}
+
+#toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,20px);background:#fff;color:#000;
+  padding:10px 16px;border-radius:20px;font-weight:600;font-size:14px;z-index:40;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#busy{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center}
+#busy div{background:var(--bg2);padding:18px 22px;border-radius:14px;min-width:220px;text-align:center}
+#busy .pbar{height:4px;background:var(--bg3);border-radius:2px;margin-top:10px;overflow:hidden}
+#busy .pbar i{display:block;height:100%;background:var(--acc);width:0}
+</style>
+</head>
+<body>
+
+<!-- SVG icons -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 6.2v11.6a.8.8 0 0 0 1.2.7l8.3-5.8a.8.8 0 0 0 0-1.4L6.2 5.5a.8.8 0 0 0-1.2.7zM16.5 5.5H19v13h-2.5z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 6.2v11.6a.8.8 0 0 1-1.2.7l-8.3-5.8a.8.8 0 0 1 0-1.4l8.3-5.8a.8.8 0 0 1 1.2.7zM5 5.5h2.5v13H5z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2.2l-3 3.6-1.3-1.6L13.9 6H17zM3 6h4.1l9 11H17v-3l4 4-4 4v-3h-2.1l-9-11H3zm0 12h3.2l2.6-3.1 1.3 1.6L7.1 20H3z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 6h12v2H3zm0 5h12v2H3zm0 5h8v2H3zm14-3v-3h2v3h3v2h-3v3h-2v-3h-3v-2z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13-1.5V20a2 2 0 1 1-1.5-1.94V14h3.5v1.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L17.8 10l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5z"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 2h6v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 4H6v14h12V6h-3v2H9z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.5 2.1-1 1.7L11 13V7h2z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></symbol>
+</svg>
+
+<header>
+  <div class="toprow">
+    <h1>Playsify</h1>
+    <button class="iconbtn" id="bAdd" title="Tambah lagu"><svg><use href="#i-plus"/></svg></button>
+    <button class="iconbtn" id="bSettings" title="Pengaturan"><svg><use href="#i-gear"/></svg></button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="songs">Lagu</button>
+    <button class="tab" data-tab="playlists">Playlist</button>
+  </div>
+  <div class="search" id="searchBox"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Cari judul, artis, album…" autocomplete="off"></div>
+</header>
+
+<main>
+  <section id="vSongs"></section>
+  <section id="vPlaylists" class="hidden"></section>
+  <section id="vPlaylist" class="hidden"></section>
+</main>
+
+<div id="mini" class="hidden">
+  <div class="thumb" id="mThumb"><svg><use href="#i-note"/></svg></div>
+  <div class="meta" id="mMeta"><div class="ttl" id="mTitle"></div><div class="sub" id="mArtist"></div></div>
+  <button class="iconbtn" id="mLyr" title="Lirik"><svg><use href="#i-lyrics"/></svg></button>
+  <button class="iconbtn" id="mPlay" style="color:var(--tx)"><svg><use href="#i-play"/></svg></button>
+  <button class="iconbtn" id="mNext" style="color:var(--tx)"><svg><use href="#i-next"/></svg></button>
+  <div class="prog" id="mProg"></div>
+</div>
+
+<div id="player" aria-hidden="true">
+  <div class="phead">
+    <button class="iconbtn" id="pClose"><svg><use href="#i-down"/></svg></button>
+    <span class="lbl" id="pFrom">Sedang diputar</span>
+    <button class="iconbtn" id="pMore"><svg><use href="#i-dots"/></svg></button>
+  </div>
+  <div class="stage">
+    <div id="cover"><svg><use href="#i-note"/></svg></div>
+    <div id="lyr" class="hidden"></div>
+  </div>
+  <div class="pinfo">
+    <div class="meta"><div class="ttl" id="pTitle"></div><div class="sub" id="pArtist"></div></div>
+  </div>
+  <div class="seek">
+    <input type="range" id="seek" min="0" max="1000" value="0" step="1">
+    <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+  </div>
+  <div class="ctrls">
+    <button class="iconbtn dim" id="bShuffle"><svg><use href="#i-shuffle"/></svg></button>
+    <button class="iconbtn" id="bPrev"><svg><use href="#i-prev"/></svg></button>
+    <button id="bPlay"><svg><use href="#i-play"/></svg></button>
+    <button class="iconbtn" id="bNext"><svg><use href="#i-next"/></svg></button>
+    <button class="iconbtn dim" id="bRepeat"><svg><use href="#i-repeat"/></svg></button>
+  </div>
+  <div class="pfoot">
+    <button class="chip" id="bLyrics"><svg><use href="#i-lyrics"/></svg>Lirik</button>
+    <button class="chip kara" id="bKaraoke"><svg><use href="#i-mic"/></svg>Karaoke</button>
+    <button class="chip" id="bLyrOpts"><svg><use href="#i-clock"/></svg>Atur lirik</button>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<div id="toast"></div>
+<input type="file" id="fFiles" accept="audio/*,.mp3,.m4a,.ogg,.flac,.wav,.opus" multiple class="hidden">
+<input type="file" id="fFolder" webkitdirectory multiple class="hidden">
+<input type="file" id="fLrc" accept=".lrc,.txt,text/plain" class="hidden">
+
+<script src="native.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   Playsify — PWA satu file
+   - Pustaka MP3 lokal disimpan di IndexedDB (tetap ada setelah aplikasi ditutup)
+   - Tag ID3 (judul, artis, album, cover, lirik tertanam)
+   - Playlist, antrean, acak, ulangi, kontrol di layar kunci (Media Session)
+   - Lirik tersinkron (LRC) dari lrclib.net, impor .lrc, tempel manual, geser waktu
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = id => `<svg><use href="#i-${id}"/></svg>`;
+const fmt = t => { if (!isFinite(t) || t < 0) t = 0; const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ":" + String(s).padStart(2, "0"); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const LRCLIB = "https://lrclib.net/api";
+const NATIVE = !!(window.CapNative && window.CapNative.Capacitor && window.CapNative.Capacitor.isNativePlatform());
+const hiddenIds = new Set((() => { try { return JSON.parse(localStorage.getItem("pm-hidden")) || []; } catch { return []; } })());
+const saveHidden = () => { try { localStorage.setItem("pm-hidden", JSON.stringify([...hiddenIds])); } catch {} };
+
+/* ---------------- settings ---------------- */
+const settings = Object.assign({ autoLyrics: true, shuffle: false, repeat: "off", showLyrics: false, karaokeLevel: 0.9, karaokeBass: 0.8 },
+  (() => { try { return JSON.parse(localStorage.getItem("pm-settings")) || {}; } catch { return {}; } })());
+const saveSettings = () => { try { localStorage.setItem("pm-settings", JSON.stringify(settings)); } catch {} };
+
+/* ---------------- IndexedDB ---------------- */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("pemutar-musik", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore("tracks", { keyPath: "id" });
+      d.createObjectStore("playlists", { keyPath: "id" });
+      d.createObjectStore("lyrics", { keyPath: "trackId" });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+const p = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const store = (s, m = "readonly") => db.transaction(s, m).objectStore(s);
+const dbAll = s => p(store(s).getAll());
+const dbGet = (s, k) => p(store(s).get(k));
+const dbPut = (s, v) => p(store(s, "readwrite").put(v));
+const dbDel = (s, k) => p(store(s, "readwrite").delete(k));
+const dbClear = s => p(store(s, "readwrite").clear());
+
+/* ---------------- state ---------------- */
+let tracks = new Map();      // id -> track (with blob)
+let playlists = [];          // [{id,name,trackIds,created}]
+let view = "songs", openPlaylistId = null;
+let queue = [], qi = -1, queueName = "";
+let playHist = [];
+let cur = null;              // current track
+let curUrl = null;
+let lyr = null;              // {lines:[{t,text}], synced:bool, adj:number, rec}
+let lyrActive = -1, lyrUserScroll = 0;
+const coverUrls = new Map();
+const audio = new Audio();
+audio.preload = "auto";
+
+function coverUrl(t) {
+  if (!t || !t.cover) return null;
+  if (!coverUrls.has(t.id)) coverUrls.set(t.id, URL.createObjectURL(t.cover));
+  return coverUrls.get(t.id);
+}
+
+/* =====================================================================
+   ID3 tag reader (v2.2 / v2.3 / v2.4)
+   ===================================================================== */
+function decodeStr(bytes, enc) {
+  try {
+    if (enc === 0) return new TextDecoder("windows-1252").decode(bytes);
+    if (enc === 3) return new TextDecoder("utf-8").decode(bytes);
+    if (enc === 2) return new TextDecoder("utf-16be").decode(bytes);
+    if (enc === 1) {
+      if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+      if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+      return new TextDecoder("utf-16le").decode(bytes);
+    }
+  } catch {}
+  return "";
+}
+// find end of null-terminated string starting at i; returns [endIndex, nextIndex]
+function termEnd(d, i, enc) {
+  if (enc === 1 || enc === 2) {
+    for (let j = i; j + 1 < d.length; j += 2) if (d[j] === 0 && d[j + 1] === 0) return [j, j + 2];
+    return [d.length, d.length];
+  }
+  for (let j = i; j < d.length; j++) if (d[j] === 0) return [j, j + 1];
+  return [d.length, d.length];
+}
+const cleanText = s => s.replace(/\u0000+$/g, "").split("\u0000").filter(Boolean).join(", ").trim();
+function textFrame(d) { return d.length ? cleanText(decodeStr(d.subarray(1), d[0])) : ""; }
+const synchsafe = (b, i) => (b[i] & 0x7f) << 21 | (b[i + 1] & 0x7f) << 14 | (b[i + 2] & 0x7f) << 7 | (b[i + 3] & 0x7f);
+const u32 = (b, i) => (b[i] << 24 >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+
+async function readTags(file) {
+  const out = {};
+  try {
+    const h = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+    if (h[0] !== 0x49 || h[1] !== 0x44 || h[2] !== 0x33) return out;  // "ID3"
+    const ver = h[3], flags = h[5], size = synchsafe(h, 6);
+    let b = new Uint8Array(await file.slice(10, 10 + size).arrayBuffer());
+    if (flags & 0x80 && ver < 4) { // whole-tag unsynchronisation (v2.2/2.3)
+      const o = []; for (let i = 0; i < b.length; i++) { o.push(b[i]); if (b[i] === 0xFF && b[i + 1] === 0) i++; } b = Uint8Array.from(o);
+    }
+    let i = 0;
+    if (flags & 0x40 && ver >= 3) i = ver === 4 ? synchsafe(b, 0) : u32(b, 0) + 4;
+    const idLen = ver === 2 ? 3 : 4, hl = ver === 2 ? 6 : 10;
+    let pics = [];
+    while (i + hl <= b.length) {
+      const id = String.fromCharCode(...b.subarray(i, i + idLen));
+      if (!/^[A-Z0-9]{3,4}$/.test(id)) break;
+      let fs = ver === 2 ? (b[i + 3] << 16 | b[i + 4] << 8 | b[i + 5]) : ver === 4 ? synchsafe(b, i + 4) : u32(b, i + 4);
+      if (ver === 4 && i + hl + fs > b.length) fs = u32(b, i + 4); // some taggers write non-synchsafe sizes
+      const d = b.subarray(i + hl, i + hl + fs);
+      i += hl + fs;
+      switch (id) {
+        case "TIT2": case "TT2": out.title = textFrame(d); break;
+        case "TPE1": case "TP1": out.artist = textFrame(d); break;
+        case "TPE2": case "TP2": out.albumArtist = textFrame(d); break;
+        case "TALB": case "TAL": out.album = textFrame(d); break;
+        case "USLT": case "ULT": {
+          const enc = d[0]; const [, n] = termEnd(d, 4, enc);
+          const txt = decodeStr(d.subarray(n), enc).replace(/\u0000/g, "").trim();
+          if (txt) out.lyrics = txt;
+          break;
+        }
+        case "APIC": case "PIC": {
+          const enc = d[0]; let j, mime;
+          if (id === "PIC") { const f = String.fromCharCode(d[1], d[2], d[3]).toLowerCase(); mime = f === "png" ? "image/png" : "image/jpeg"; j = 4; }
+          else { const [e, n] = termEnd(d, 1, 0); mime = new TextDecoder().decode(d.subarray(1, e)).toLowerCase() || "image/jpeg"; j = n; }
+          const type = d[j]; const [, n2] = termEnd(d, j + 1, enc);
+          if (mime === "image/jpg" || !mime.includes("/")) mime = "image/jpeg";
+          const img = d.slice(n2);
+          if (img.length > 100) pics.push({ type, blob: new Blob([img], { type: mime }) });
+          break;
+        }
+      }
+    }
+    if (pics.length) out.cover = (pics.find(x => x.type === 3) || pics[0]).blob;
+  } catch (e) { console.warn("ID3", e); }
+  return out;
+}
+function fromFilename(name) {
+  const base = name.replace(/\.[^.]+$/, "").replace(/_/g, " ").replace(/^\d{1,3}[\s.\-]+/, "").trim();
+  const m = base.split(/\s+-\s+/);
+  if (m.length >= 2) return { artist: m[0].trim(), title: m.slice(1).join(" - ").trim() };
+  return { title: base };
+}
+
+/* =====================================================================
+   APK: pindai musik dari folder asli (MediaStore)
+   ===================================================================== */
+let scanning = false;
+async function nativeScan(interactive) {
+  if (!NATIVE || scanning) return;
+  scanning = true;
+  const busy = interactive ? showBusy("Memindai musik di HP…") : null;
+  try {
+    const res = await CapNative.MusicLibrary.scan();
+    const seen = new Set(); let nNew = 0;
+    for (const x of (res.tracks || [])) {
+      if (x.duration && x.duration < 10000) continue; // abaikan audio sangat pendek
+      const id = "n-" + hashStr(x.path);
+      if (hiddenIds.has(id)) continue;
+      seen.add(id);
+      const old = tracks.get(id);
+      if (old && old.size === x.size && old.modified === x.modified && old.path === x.path) continue;
+      const base = (x.name || "").replace(/\.[^.]+$/, "");
+      const noTag = !x.artist && (!x.title || x.title === base);
+      const fn = fromFilename(x.name || x.path.split("/").pop());
+      const t = {
+        id, path: x.path, file: x.name, size: x.size, modified: x.modified,
+        added: old ? old.added : Date.now(),
+        title: old && old.edited ? old.title : (noTag ? fn.title : x.title) || x.name,
+        artist: old && old.edited ? old.artist : (noTag ? (fn.artist || "") : x.artist),
+        album: x.album || "", duration: (x.duration || 0) / 1000,
+        edited: !!(old && old.edited), cover: null, tagsRead: false
+      };
+      if (!old) nNew++;
+      if (coverUrls.has(id)) { URL.revokeObjectURL(coverUrls.get(id)); coverUrls.delete(id); }
+      tracks.set(id, t);
+      await dbPut("tracks", t);
+    }
+    for (const [id, t] of [...tracks]) {
+      if (t.path && !seen.has(id)) { tracks.delete(id); await dbDel("tracks", id); }
+    }
+    render();
+    if (interactive) toast(`${seen.size} lagu ditemukan` + (nNew ? ` (${nNew} baru)` : ""));
+    scanCoversInBackground();
+  } catch (e) {
+    console.warn(e);
+    const denied = e && (e.code === "DENIED" || /ditolak|denied/i.test(e.message || ""));
+    toast(denied ? "Izin membaca musik ditolak" : "Gagal memindai: " + (e.message || e));
+    if (denied && !tracks.size) renderSongs(true);
+  } finally {
+    scanning = false;
+    if (busy) busy.close();
+  }
+}
+// Baca hanya bagian awal file (tag ID3) tanpa memuat seluruh lagu
+async function readHead(url) {
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+  const rd = r.body.getReader(); const chunks = []; let got = 0, need = 10, checked = false;
+  while (got < need) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    if (!checked && got >= 10) {
+      checked = true;
+      const h = new Uint8Array(await new Blob(chunks).slice(0, 10).arrayBuffer());
+      if (h[0] === 0x49 && h[1] === 0x44 && h[2] === 0x33) need = Math.min(10 + synchsafe(h, 6), 16 * 1048576);
+      else break;
+    }
+  }
+  try { await rd.cancel(); } catch {}
+  return new Blob(chunks);
+}
+async function readNativeTags(t, blob) {
+  try {
+    const tag = await readTags(blob);
+    t.tagsRead = true;
+    if (tag.cover) { t.cover = tag.cover; if (coverUrls.has(t.id)) { URL.revokeObjectURL(coverUrls.get(t.id)); coverUrls.delete(t.id); } }
+    if (tracks.get(t.id) === t) await dbPut("tracks", t);
+    if (tag.lyrics && !(await dbGet("lyrics", t.id))) {
+      const parsed = parseLRC(tag.lyrics);
+      const rec = { trackId: t.id, synced: parsed.lines.length ? tag.lyrics : null, plain: parsed.lines.length ? null : tag.lyrics, adj: 0, source: "Tag file" };
+      await dbPut("lyrics", rec);
+      if (cur === t) setLyrics(rec);
+    }
+    if (tag.cover) {
+      const row = document.querySelector(`.row[data-id="${t.id}"] .thumb`);
+      if (row) setThumb(row, coverUrl(t));
+      if (cur === t) updateNowPlaying();
+    }
+  } catch (e) { console.warn("tag", e); }
+}
+let coverScanRunning = false;
+async function scanCoversInBackground() {
+  if (coverScanRunning) return; coverScanRunning = true;
+  try {
+    for (const t of sortedTracks()) {
+      if (!t.path || t.tagsRead || !tracks.has(t.id)) continue;
+      try { await readNativeTags(t, await readHead(CapNative.Capacitor.convertFileSrc(t.path))); }
+      catch { t.tagsRead = true; }
+      await new Promise(r => setTimeout(r, 15));
+    }
+  } finally { coverScanRunning = false; }
+}
+
+/* =====================================================================
+   Import
+   ===================================================================== */
+const AUDIO_RE = /\.(mp3|m4a|aac|ogg|oga|opus|flac|wav|weba|webm)$/i;
+async function importFiles(fileList) {
+  const files = [...fileList].filter(f => AUDIO_RE.test(f.name) || (f.type || "").startsWith("audio/"));
+  if (!files.length) { toast("Tidak ada file audio yang dipilih"); return; }
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
+  const busy = showBusy("Mengimpor lagu…");
+  let added = 0, skipped = 0, failed = 0;
+  for (let k = 0; k < files.length; k++) {
+    const f = files[k];
+    busy.update(`${k + 1} / ${files.length}`, (k + 1) / files.length, f.name);
+    const id = "t-" + hashStr(f.name + "|" + f.size);
+    if (tracks.has(id)) { skipped++; continue; }
+    try {
+      const tag = await readTags(f);
+      const fn = fromFilename(f.name);
+      const t = {
+        id, file: f.name, size: f.size, added: Date.now(),
+        title: tag.title || fn.title || f.name,
+        artist: tag.artist || tag.albumArtist || fn.artist || "",
+        album: tag.album || "", duration: 0,
+        cover: tag.cover || null,
+        blob: new Blob([f], { type: f.type || "audio/mpeg" })
+      };
+      await dbPut("tracks", t);
+      tracks.set(id, t);
+      if (tag.lyrics) {
+        const parsed = parseLRC(tag.lyrics);
+        await dbPut("lyrics", { trackId: id, synced: parsed.lines.length ? tag.lyrics : null, plain: parsed.lines.length ? null : tag.lyrics, adj: 0, source: "Tag file" });
+      }
+      added++;
+    } catch (e) {
+      console.error(e); failed++;
+      if (e && e.name === "QuotaExceededError") { toast("Penyimpanan penuh"); break; }
+    }
+  }
+  busy.close();
+  render();
+  toast(`${added} lagu ditambahkan` + (skipped ? `, ${skipped} sudah ada` : "") + (failed ? `, ${failed} gagal` : ""));
+}
+function hashStr(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+
+/* =====================================================================
+   LRC parsing & lyrics
+   ===================================================================== */
+function parseLRC(text) {
+  const lines = []; let offset = 0;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const off = raw.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]/i);
+    if (off) { offset = parseInt(off[1], 10) || 0; continue; }
+    const m = raw.match(/^\s*((?:\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]\s*)+)(.*)$/);
+    if (!m) continue;
+    const txt = m[2].replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").trim();
+    const re = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g; let t;
+    while ((t = re.exec(m[1]))) {
+      const frac = t[3] ? parseInt(t[3], 10) / Math.pow(10, t[3].length) : 0;
+      lines.push({ t: parseInt(t[1], 10) * 60 + parseInt(t[2], 10) + frac, text: txt });
+    }
+  }
+  lines.sort((a, b) => a.t - b.t);
+  if (offset) lines.forEach(l => l.t -= offset / 1000);
+  return { lines };
+}
+function buildLyr(rec) {
+  if (!rec) return null;
+  if (rec.synced) {
+    const { lines } = parseLRC(rec.synced);
+    if (lines.length) return { lines, synced: true, adj: rec.adj || 0, rec };
+  }
+  const plain = rec.plain || (rec.synced ? rec.synced.replace(/\[[^\]]*\]/g, "") : "");
+  if (plain && plain.trim()) return { lines: plain.split(/\r?\n/).map(text => ({ t: 0, text: text.trim() })), synced: false, adj: 0, rec };
+  return null;
+}
+
+async function lrclibSearch(title, artist) {
+  const q = new URLSearchParams();
+  if (title) q.set("track_name", title);
+  if (artist) q.set("artist_name", artist);
+  let r = await fetch(`${LRCLIB}/search?${q}`);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  let list = await r.json();
+  if (!list.length) { // fallback: free-text query
+    r = await fetch(`${LRCLIB}/search?` + new URLSearchParams({ q: [artist, title].filter(Boolean).join(" ") }));
+    if (r.ok) list = await r.json();
+  }
+  return Array.isArray(list) ? list : [];
+}
+function pickBest(list, dur) {
+  const score = x => (x.syncedLyrics ? 0 : 1000) + (dur && x.duration ? Math.abs(x.duration - dur) : 50) + (x.instrumental ? 5000 : 0);
+  return list.filter(x => x.syncedLyrics || x.plainLyrics).sort((a, b) => score(a) - score(b))[0] || null;
+}
+function cleanForSearch(s) {
+  return String(s || "").replace(/\((?:official|lyric|lirik|audio|video|mv|hd|hq|remaster)[^)]*\)/gi, "")
+    .replace(/\[(?:official|lyric|lirik|audio|video|mv|hd|hq)[^\]]*\]/gi, "").replace(/\s{2,}/g, " ").trim();
+}
+
+async function saveLyricsFromLrclib(t, x) {
+  const rec = { trackId: t.id, synced: x.syncedLyrics || null, plain: x.plainLyrics || null, adj: 0,
+    source: `LRCLIB: ${x.artistName || ""} – ${x.trackName || ""}` };
+  await dbPut("lyrics", rec);
+  return rec;
+}
+
+async function autoFindLyrics(t, { silent } = {}) {
+  if (!navigator.onLine) { if (!silent) toast("Sedang offline"); return null; }
+  try {
+    if (!silent) lyrMessage("Mencari lirik…");
+    const list = await lrclibSearch(cleanForSearch(t.title), cleanForSearch(t.artist));
+    const best = pickBest(list, t.duration || (cur === t ? audio.duration : 0));
+    if (!best) { if (cur && cur.id === t.id) lyrMessage(null, true); return null; }
+    const rec = await saveLyricsFromLrclib(t, best);
+    if (cur && cur.id === t.id) setLyrics(rec);
+    return rec;
+  } catch (e) {
+    console.warn(e);
+    if (cur && cur.id === t.id) lyrMessage("Gagal mengambil lirik. Periksa koneksi internet.", true);
+    return null;
+  }
+}
+
+/* =====================================================================
+   Player
+   ===================================================================== */
+function playQueue(ids, index, name) {
+  queue = ids.slice(); qi = index; queueName = name || ""; playHist = [];
+  loadAndPlay();
+}
+async function loadAndPlay() {
+  const t = tracks.get(queue[qi]);
+  if (!t) return;
+  cur = t;
+  let blob = t.blob;
+  if (!blob && t.path) {
+    // Lagu dibaca langsung dari folder aslinya di HP (tidak disalin)
+    try {
+      const r = await fetch(CapNative.Capacitor.convertFileSrc(t.path));
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      blob = await r.blob();
+    } catch (e) { console.warn(e); toast("File tidak ditemukan. Coba Pindai ulang."); return; }
+    if (cur !== t) return;
+    if (!t.tagsRead) readNativeTags(t, blob);
+  }
+  if (curUrl) URL.revokeObjectURL(curUrl);
+  curUrl = URL.createObjectURL(blob);
+  audio.src = curUrl;
+  try { await audio.play(); } catch (e) { console.warn(e); }
+  updateNowPlaying();
+  markPlaying();
+  // lyrics
+  lyr = null; lyrActive = -1;
+  const rec = await dbGet("lyrics", t.id);
+  if (cur !== t) return;
+  if (rec) setLyrics(rec);
+  else { renderLyrics(); if (settings.autoLyrics) autoFindLyrics(t, { silent: true }).then(r => { if (!r && cur === t) renderLyrics(); }); }
+}
+function next(auto) {
+  if (!queue.length) return;
+  playHist.push(qi);
+  if (settings.shuffle && queue.length > 1) {
+    let n; do n = Math.floor(Math.random() * queue.length); while (n === qi); qi = n;
+  } else if (qi + 1 < queue.length) qi++;
+  else if (settings.repeat === "all" || !auto) qi = 0;
+  else { audio.pause(); audio.currentTime = 0; return; }
+  loadAndPlay();
+}
+function prev() {
+  if (!queue.length) return;
+  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+  if (settings.shuffle && playHist.length) qi = playHist.pop();
+  else qi = qi > 0 ? qi - 1 : queue.length - 1;
+  loadAndPlay();
+}
+function togglePlay() {
+  if (!cur) { const ids = sortedTracks().map(t => t.id); if (ids.length) playQueue(ids, 0, "Semua lagu"); return; }
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+}
+audio.addEventListener("ended", () => {
+  if (settings.repeat === "one") { audio.currentTime = 0; audio.play(); } else next(true);
+});
+audio.addEventListener("play", syncPlayIcons);
+audio.addEventListener("pause", syncPlayIcons);
+audio.addEventListener("loadedmetadata", async () => {
+  $("#tDur").textContent = fmt(audio.duration);
+  if (cur && !cur.duration && isFinite(audio.duration)) { cur.duration = audio.duration; try { await dbPut("tracks", cur); } catch {} }
+  updatePositionState();
+});
+audio.addEventListener("timeupdate", () => { updateSeek(); });
+audio.addEventListener("error", () => { toast("File tidak bisa diputar"); });
+
+/* Media session: notifikasi & layar kunci. Di APK memakai plugin native (foreground service
+   agar lagu tetap berbunyi saat layar mati); di browser memakai Media Session API bawaan. */
+const MS = (() => {
+  if (NATIVE && CapNative.MediaSession) {
+    const M = CapNative.MediaSession, q = pr => { if (pr && pr.catch) pr.catch(e => console.warn("MediaSession", e)); };
+    return {
+      meta: async t => {
+        let artwork = [];
+        try { const d = await coverDataUrl(t); if (d) artwork = [{ src: d, sizes: "256x256", type: "image/jpeg" }]; } catch {}
+        q(M.setMetadata({ title: t.title, artist: t.artist || "", album: t.album || "", artwork }));
+      },
+      state: st => q(M.setPlaybackState({ playbackState: st })),
+      pos: o => q(M.setPositionState(o)),
+      handler: (a, f) => q(M.setActionHandler({ action: a }, f))
+    };
+  }
+  if ("mediaSession" in navigator) {
+    const ms = navigator.mediaSession;
+    return {
+      meta: t => {
+        const cu = coverUrl(t);
+        ms.metadata = new MediaMetadata({ title: t.title, artist: t.artist || "", album: t.album || "",
+          artwork: cu ? [{ src: cu, sizes: "512x512", type: t.cover.type || "image/jpeg" }] : [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] });
+      },
+      state: st => { ms.playbackState = st; },
+      pos: o => { try { ms.setPositionState(o); } catch {} },
+      handler: (a, f) => { try { ms.setActionHandler(a, f); } catch {} }
+    };
+  }
+  return { meta() {}, state() {}, pos() {}, handler() {} };
+})();
+async function coverDataUrl(t) {
+  if (!t || !t.cover) return null;
+  const bmp = await createImageBitmap(t.cover);
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), sz = Math.min(bmp.width, bmp.height);
+  g.drawImage(bmp, (bmp.width - sz) / 2, (bmp.height - sz) / 2, sz, sz, 0, 0, 256, 256);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+function syncPlayIcons() {
+  const ic = audio.paused ? "play" : "pause";
+  $("#bPlay").innerHTML = icon(ic); $("#mPlay").innerHTML = icon(ic);
+  if (cur) MS.state(audio.paused ? "paused" : "playing");
+  updatePositionState();
+}
+let seeking = false;
+function updateSeek() {
+  const d = audio.duration || 0, c = audio.currentTime || 0, pc = d ? (c / d * 100) : 0;
+  if (!seeking) { $("#seek").value = d ? Math.round(c / d * 1000) : 0; $("#seek").style.setProperty("--p", pc + "%"); $("#tCur").textContent = fmt(c); }
+  $("#mProg").style.width = pc + "%";
+}
+function updatePositionState() {
+  if (audio.duration && isFinite(audio.duration)) MS.pos({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 });
+}
+audio.addEventListener("seeked", updatePositionState);
+function updateNowPlaying() {
+  const t = cur; if (!t) return;
+  $("#mini").classList.remove("hidden");
+  $("#mTitle").textContent = $("#pTitle").textContent = t.title;
+  $("#mArtist").textContent = $("#pArtist").textContent = t.artist || "Artis tidak dikenal";
+  $("#pFrom").textContent = queueName ? "Dari: " + queueName : "Sedang diputar";
+  const cu = coverUrl(t);
+  setThumb($("#mThumb"), cu);
+  const c = $("#cover");
+  if (cu) { c.style.backgroundImage = `url("${cu}")`; c.innerHTML = ""; } else { c.style.backgroundImage = ""; c.innerHTML = icon("note"); }
+  document.title = t.title + (t.artist ? " · " + t.artist : "");
+  MS.meta(t);
+}
+function setThumb(el, url) {
+  if (url) { el.style.backgroundImage = `url("${url}")`; el.innerHTML = ""; }
+  else { el.style.backgroundImage = ""; el.innerHTML = icon("note"); }
+}
+MS.handler("play", () => audio.play().catch(() => {}));
+MS.handler("pause", () => audio.pause());
+MS.handler("previoustrack", prev);
+MS.handler("nexttrack", () => next(false));
+MS.handler("seekto", e => { if (e && e.seekTime != null) { audio.currentTime = e.seekTime; updatePositionState(); } });
+MS.handler("seekbackward", e => { audio.currentTime = Math.max(0, audio.currentTime - ((e && e.seekOffset) || 10)); });
+MS.handler("seekforward", e => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((e && e.seekOffset) || 10)); });
+MS.handler("stop", () => { audio.pause(); MS.state("none"); });
+
+/* =====================================================================
+   Karaoke: kurangi vokal (center-channel removal)
+   Vokal biasanya direkam di tengah stereo (sama di kiri & kanan).
+   Kiri' = Kiri − k·Kanan, Kanan' = Kanan − k·Kiri  → bagian tengah hilang.
+   Bass (yang juga di tengah) dikembalikan lewat low-pass dari sinyal tengah.
+   ===================================================================== */
+function buildKaraokeGraph(ctx, source, destination) {
+  const split = ctx.createChannelSplitter(2);
+  source.connect(split);
+  const mono = n => { n.channelCount = 1; n.channelCountMode = "explicit"; return n; };
+  const sumL = mono(ctx.createGain()), sumR = mono(ctx.createGain());
+  const xR2L = mono(ctx.createGain()), xL2R = mono(ctx.createGain());
+  split.connect(sumL, 0); split.connect(xR2L, 1); xR2L.connect(sumL);
+  split.connect(sumR, 1); split.connect(xL2R, 0); xL2R.connect(sumR);
+  // bass dari sinyal tengah (L+R)/2
+  const mid = mono(ctx.createGain()); mid.gain.value = 0.5;
+  split.connect(mid, 0); split.connect(mid, 1);
+  const lp1 = ctx.createBiquadFilter(); lp1.type = "lowpass"; lp1.frequency.value = 160; lp1.Q.value = 0.707;
+  const lp2 = ctx.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 160; lp2.Q.value = 0.707;
+  const bass = mono(ctx.createGain());
+  mid.connect(lp1); lp1.connect(lp2); lp2.connect(bass);
+  const merge = ctx.createChannelMerger(2);
+  sumL.connect(merge, 0, 0); sumR.connect(merge, 0, 1);
+  bass.connect(merge, 0, 0); bass.connect(merge, 0, 1);
+  const out = ctx.createGain();
+  merge.connect(out); out.connect(destination);
+  const set = (k, b) => {
+    const t = ctx.currentTime;
+    xR2L.gain.setTargetAtTime(-k, t, 0.03); xL2R.gain.setTargetAtTime(-k, t, 0.03);
+    bass.gain.setTargetAtTime(k * b, t, 0.03);
+    out.gain.setTargetAtTime(1 + 0.35 * k, t, 0.03); // kompensasi volume yang turun
+  };
+  set(0, 0);
+  return { set };
+}
+let kara = null; // { ctx, graph }
+let karaOn = false; // selalu mati saat aplikasi baru dibuka (AudioContext butuh ketukan pengguna)
+function ensureKaraoke() {
+  if (kara) return kara;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { toast("Perangkat ini tidak mendukung mode karaoke"); return null; }
+  const ctx = new AC();
+  const src = ctx.createMediaElementSource(audio);
+  kara = { ctx, graph: buildKaraokeGraph(ctx, src, ctx.destination) };
+  return kara;
+}
+function applyKaraoke() {
+  if (!kara) return;
+  if (kara.ctx.state !== "running") kara.ctx.resume().catch(() => {});
+  kara.graph.set(karaOn ? settings.karaokeLevel : 0, settings.karaokeBass);
+  $("#bKaraoke").classList.toggle("on", karaOn);
+}
+function setKaraoke(on) {
+  if (on && !ensureKaraoke()) return;
+  karaOn = on; applyKaraoke();
+  if (on && !settings.showLyrics) toggleLyrics();
+}
+// AudioContext bisa ditangguhkan sistem saat aplikasi di latar belakang
+audio.addEventListener("play", () => { if (kara && kara.ctx.state !== "running") kara.ctx.resume().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (kara && !document.hidden && kara.ctx.state !== "running") kara.ctx.resume().catch(() => {}); });
+function karaokeSheet() {
+  const pct = v => Math.round(v * 100) + "%";
+  const s = openSheet(`<h3>Karaoke</h3>
+    <label class="switch"><span>Mode karaoke (kurangi vokal)</span><input type="checkbox" id="kOn" ${karaOn ? "checked" : ""}></label>
+    <div class="krow"><span>Hapus vokal</span><b id="kLv">${pct(settings.karaokeLevel)}</b></div>
+    <div class="krow"><input type="range" id="kLevel" min="0" max="100" value="${Math.round(settings.karaokeLevel * 100)}"></div>
+    <div class="krow"><span>Kembalikan bass</span><b id="kBv">${pct(settings.karaokeBass)}</b></div>
+    <div class="krow"><input type="range" id="kBass" min="0" max="100" value="${Math.round(settings.karaokeBass * 100)}"></div>
+    <p style="font-size:12px">Cara kerjanya: membuang suara yang posisinya di tengah stereo (umumnya vokal utama).
+    Hasil terbaik pada lagu stereo rekaman studio. Gema/echo vokal dan backing vocal di kiri-kanan biasanya masih terdengar samar.
+    Lagu mono atau rekaman live hasilnya kurang bagus. Lirik otomatis ditampilkan.</p>`);
+  const paint = el => el.style.setProperty("--p", el.value + "%");
+  const lv = s.querySelector("#kLevel"), bs = s.querySelector("#kBass");
+  [lv, bs].forEach(paint);
+  s.querySelector("#kOn").onchange = e => setKaraoke(e.target.checked);
+  lv.oninput = () => { settings.karaokeLevel = lv.value / 100; s.querySelector("#kLv").textContent = pct(settings.karaokeLevel); paint(lv); applyKaraoke(); };
+  bs.oninput = () => { settings.karaokeBass = bs.value / 100; s.querySelector("#kBv").textContent = pct(settings.karaokeBass); paint(bs); applyKaraoke(); };
+  lv.onchange = bs.onchange = saveSettings;
+}
+
+/* =====================================================================
+   Lyrics view
+   ===================================================================== */
+function setLyrics(rec) { lyr = buildLyr(rec); lyrActive = -1; renderLyrics(); }
+function lyrMessage(msg, notFound) {
+  const el = $("#lyr");
+  if (notFound) {
+    el.className = "";
+    el.innerHTML = `<div class="lyrmsg"><p>${esc(msg || "Lirik tidak ditemukan otomatis.")}</p>
+      <button class="btn ghost" data-a="manual">${icon("search")}Cari manual</button>
+      <button class="btn ghost" data-a="lrc">${icon("file")}Impor .lrc</button>
+      <button class="btn ghost" data-a="paste">${icon("paste")}Tempel lirik</button></div>`;
+  } else {
+    el.className = ""; el.innerHTML = `<div class="lyrmsg"><p>${esc(msg)}</p></div>`;
+  }
+  if (!settings.showLyrics) el.classList.add("hidden");
+}
+function renderLyrics() {
+  const el = $("#lyr");
+  if (!cur) { el.innerHTML = ""; return; }
+  if (!lyr) {
+    lyrMessage(settings.autoLyrics && navigator.onLine ? "Belum ada lirik untuk lagu ini." : "Belum ada lirik untuk lagu ini.", true);
+  } else {
+    el.className = lyr.synced ? "" : "plain";
+    el.innerHTML = lyr.lines.map((l, i) => `<div class="ln${l.text ? "" : " gap"}" data-i="${i}">${esc(l.text) || "♪"}</div>`).join("") +
+      `<div class="lyrmsg" style="margin-top:24px;font-size:12px">${esc(lyr.rec.source || "")}${lyr.synced ? "" : " · lirik tidak tersinkron"}</div>`;
+    if (!settings.showLyrics) el.classList.add("hidden");
+    lyrActive = -1;
+  }
+  $("#cover").classList.toggle("hidden", settings.showLyrics);
+  if (settings.showLyrics) el.classList.remove("hidden");
+  $("#bLyrics").classList.toggle("on", settings.showLyrics);
+}
+function lyrTick() {
+  requestAnimationFrame(lyrTick);
+  if (!lyr || !lyr.synced || !settings.showLyrics || !$("#player").classList.contains("open")) return;
+  const t = audio.currentTime + 0.15 - lyr.adj; // small lead so the line lights just as it's sung
+  const L = lyr.lines; let lo = 0, hi = L.length - 1, idx = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (L[m].t <= t) { idx = m; lo = m + 1; } else hi = m - 1; }
+  if (idx === lyrActive) return;
+  const el = $("#lyr"), nodes = el.querySelectorAll(".ln");
+  if (lyrActive >= 0 && nodes[lyrActive]) nodes[lyrActive].classList.remove("on");
+  lyrActive = idx;
+  nodes.forEach((n, i) => n.classList.toggle("past", i < idx));
+  if (idx >= 0 && nodes[idx]) {
+    nodes[idx].classList.add("on");
+    if (Date.now() - lyrUserScroll > 3000) {
+      const n = nodes[idx];
+      el.scrollTo({ top: n.offsetTop - el.clientHeight * 0.4, behavior: "smooth" });
+    }
+  } else if (idx < 0 && Date.now() - lyrUserScroll > 3000) el.scrollTo({ top: 0, behavior: "smooth" });
+}
+requestAnimationFrame(lyrTick);
+["touchstart", "wheel"].forEach(ev => $("#lyr").addEventListener(ev, () => { lyrUserScroll = Date.now(); }, { passive: true }));
+$("#lyr").addEventListener("click", e => {
+  const a = e.target.closest("[data-a]");
+  if (a) { lyricsAction(a.dataset.a); return; }
+  const ln = e.target.closest(".ln");
+  if (ln && lyr && lyr.synced) { audio.currentTime = Math.max(0, lyr.lines[+ln.dataset.i].t + lyr.adj); lyrUserScroll = 0; if (audio.paused) audio.play(); }
+});
+async function setAdj(delta) {
+  if (!lyr || !lyr.synced) { toast("Hanya untuk lirik tersinkron"); return; }
+  lyr.adj = Math.round((lyr.adj + delta) * 10) / 10;
+  lyr.rec.adj = lyr.adj; await dbPut("lyrics", lyr.rec);
+  lyrActive = -2;
+  return lyr.adj;
+}
+function lyricsAction(a) {
+  if (!cur) return;
+  const t = cur;
+  if (a === "auto") { closeSheet(); if (!settings.showLyrics) toggleLyrics(); autoFindLyrics(t).then(r => { if (r) toast("Lirik ditemukan"); else toast("Lirik tidak ditemukan"); }); }
+  else if (a === "manual") manualLyricsSearch(t);
+  else if (a === "lrc") { closeSheet(); $("#fLrc").value = ""; $("#fLrc").click(); }
+  else if (a === "paste") pasteLyrics(t);
+  else if (a === "delete") { dbDel("lyrics", t.id).then(() => { lyr = null; closeSheet(); renderLyrics(); toast("Lirik dihapus"); }); }
+}
+$("#fLrc").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f || !cur) return;
+  const txt = await f.text();
+  const parsed = parseLRC(txt);
+  const rec = { trackId: cur.id, synced: parsed.lines.length ? txt : null, plain: parsed.lines.length ? null : txt, adj: 0, source: "File: " + f.name };
+  await dbPut("lyrics", rec); setLyrics(rec);
+  if (!settings.showLyrics) toggleLyrics();
+  toast(parsed.lines.length ? "Lirik tersinkron dimuat" : "Lirik (tanpa waktu) dimuat");
+});
+function toggleLyrics() {
+  settings.showLyrics = !settings.showLyrics; saveSettings();
+  lyrActive = -1; renderLyrics();
+  if (settings.showLyrics && !lyr && cur && settings.autoLyrics) autoFindLyrics(cur);
+}
+
+/* =====================================================================
+   Sheets, dialogs, toast
+   ===================================================================== */
+let sheetEl = null, sheetResolve = null;
+function openSheet(html, onClose) {
+  closeSheet(true);
+  const s = document.createElement("div");
+  s.className = "sheet"; s.innerHTML = `<div class="grip"></div>` + html;
+  document.body.appendChild(s);
+  sheetEl = s; sheetResolve = onClose || null;
+  $("#scrim").classList.add("on");
+  requestAnimationFrame(() => s.classList.add("on"));
+  return s;
+}
+function closeSheet(instant) {
+  if (!sheetEl) return;
+  const s = sheetEl, r = sheetResolve; sheetEl = null; sheetResolve = null;
+  $("#scrim").classList.remove("on");
+  s.classList.remove("on");
+  setTimeout(() => s.remove(), instant ? 0 : 230);
+  if (r) r(undefined);
+}
+$("#scrim").addEventListener("click", () => closeSheet());
+function askText(title, value = "", placeholder = "") {
+  return new Promise(res => {
+    const s = openSheet(`<h3>${esc(title)}</h3><label class="field"><input id="dlgIn" value="${esc(value)}" placeholder="${esc(placeholder)}"></label>
+      <div class="actions"><button class="btn ghost" data-x="0">Batal</button><button class="btn" data-x="1">Simpan</button></div>`, res);
+    const inp = s.querySelector("#dlgIn"); setTimeout(() => { inp.focus(); inp.select(); }, 250);
+    const done = ok => { const v = inp.value.trim(); sheetResolve = null; closeSheet(); res(ok ? v : undefined); };
+    s.querySelector('[data-x="1"]').onclick = () => done(true);
+    s.querySelector('[data-x="0"]').onclick = () => done(false);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") done(true); });
+  });
+}
+function confirmBox(title, msg, okLabel = "Hapus") {
+  return new Promise(res => {
+    const s = openSheet(`<h3>${esc(title)}</h3><p>${esc(msg)}</p>
+      <div class="actions"><button class="btn ghost" data-x="0">Batal</button><button class="btn danger" data-x="1">${esc(okLabel)}</button></div>`, () => res(false));
+    s.querySelector('[data-x="1"]').onclick = () => { sheetResolve = null; closeSheet(); res(true); };
+    s.querySelector('[data-x="0"]').onclick = () => { sheetResolve = null; closeSheet(); res(false); };
+  });
+}
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
+function showBusy(title) {
+  const d = document.createElement("div"); d.id = "busy";
+  d.innerHTML = `<div><b>${esc(title)}</b><div class="sub" id="busyTxt" style="margin-top:6px"></div><div class="sub" id="busyFile" style="font-size:11px"></div><div class="pbar"><i id="busyBar"></i></div></div>`;
+  document.body.appendChild(d);
+  return { update(t, f, file) { d.querySelector("#busyTxt").textContent = t; d.querySelector("#busyBar").style.width = (f * 100) + "%"; d.querySelector("#busyFile").textContent = file || ""; }, close() { d.remove(); } };
+}
+
+/* =====================================================================
+   Lyrics dialogs
+   ===================================================================== */
+function manualLyricsSearch(t) {
+  const s = openSheet(`<h3>Cari lirik</h3>
+    <label class="field"><span>Judul</span><input id="lsT" value="${esc(cleanForSearch(t.title))}"></label>
+    <label class="field"><span>Artis</span><input id="lsA" value="${esc(cleanForSearch(t.artist))}"></label>
+    <div class="actions" style="margin-bottom:12px"><button class="btn" id="lsGo">${icon("search")}Cari</button></div>
+    <div id="lsRes" style="padding:0 8px"></div>`);
+  const go = async () => {
+    const box = s.querySelector("#lsRes");
+    if (!navigator.onLine) { box.innerHTML = `<p>Sedang offline.</p>`; return; }
+    box.innerHTML = `<p>Mencari…</p>`;
+    try {
+      const list = (await lrclibSearch(s.querySelector("#lsT").value.trim(), s.querySelector("#lsA").value.trim()))
+        .filter(x => x.syncedLyrics || x.plainLyrics)
+        .sort((a, b) => (b.syncedLyrics ? 1 : 0) - (a.syncedLyrics ? 1 : 0));
+      if (!list.length) { box.innerHTML = `<p>Tidak ada hasil. Coba ubah judul/artis (tanpa "feat.", "remix", dll).</p>`; return; }
+      const d = t.duration || audio.duration || 0;
+      box.innerHTML = list.slice(0, 25).map((x, i) => `<button class="res" data-i="${i}"><b>${esc(x.trackName)}</b>
+        <small>${esc(x.artistName)}${x.albumName ? " · " + esc(x.albumName) : ""} · ${fmt(x.duration)}${d && x.duration && Math.abs(x.duration - d) <= 3 ? " ✓ durasi cocok" : ""}</small>
+        ${x.syncedLyrics ? '<span class="tag">Sinkron</span>' : '<span class="tag p">Teks saja</span>'}</button>`).join("");
+      box.querySelectorAll(".res").forEach(b => b.onclick = async () => {
+        const rec = await saveLyricsFromLrclib(t, list[+b.dataset.i]);
+        closeSheet(); if (cur && cur.id === t.id) { setLyrics(rec); if (!settings.showLyrics) toggleLyrics(); }
+        toast("Lirik disimpan");
+      });
+    } catch (e) { box.innerHTML = `<p>Gagal: ${esc(e.message)}. Periksa koneksi internet.</p>`; }
+  };
+  s.querySelector("#lsGo").onclick = go;
+  s.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
+  go();
+}
+function pasteLyrics(t) {
+  const s = openSheet(`<h3>Tempel lirik</h3><p>Format LRC (mis. <code>[00:12.50] baris lirik</code>) akan tersinkron. Teks biasa ditampilkan tanpa sinkron.</p>
+    <textarea id="plT" placeholder="[00:12.50] Baris pertama&#10;[00:16.20] Baris kedua"></textarea>
+    <div class="actions"><button class="btn ghost" data-x="0">Batal</button><button class="btn" data-x="1">Simpan</button></div>`);
+  s.querySelector('[data-x="0"]').onclick = () => closeSheet();
+  s.querySelector('[data-x="1"]').onclick = async () => {
+    const txt = s.querySelector("#plT").value; if (!txt.trim()) return;
+    const parsed = parseLRC(txt);
+    const rec = { trackId: t.id, synced: parsed.lines.length ? txt : null, plain: parsed.lines.length ? null : txt, adj: 0, source: "Ditempel manual" };
+    await dbPut("lyrics", rec); closeSheet();
+    if (cur && cur.id === t.id) { setLyrics(rec); if (!settings.showLyrics) toggleLyrics(); }
+    toast("Lirik disimpan");
+  };
+}
+function lyricsOptions() {
+  if (!cur) return;
+  const adjTxt = () => lyr && lyr.synced ? (lyr.adj > 0 ? "+" : "") + lyr.adj.toFixed(1) + " dtk" : "—";
+  const s = openSheet(`<h3>Atur lirik</h3>
+    <p style="margin-bottom:4px">Geser waktu lirik bila tidak pas dengan lagu: <b id="adjV">${adjTxt()}</b></p>
+    <div class="actions" style="justify-content:flex-start;margin-bottom:10px">
+      <button class="btn ghost" data-d="-0.5">Lirik lebih cepat</button><button class="btn ghost" data-d="0.5">Lirik lebih lambat</button></div>
+    <button class="opt" data-a="auto">${icon("lyrics")}Cari otomatis di internet</button>
+    <button class="opt" data-a="manual">${icon("search")}Cari manual (pilih versi)</button>
+    <button class="opt" data-a="lrc">${icon("file")}Impor file .lrc</button>
+    <button class="opt" data-a="paste">${icon("paste")}Tempel lirik</button>
+    ${lyr ? `<button class="opt danger" data-a="delete">${icon("trash")}Hapus lirik lagu ini</button>` : ""}`);
+  s.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { await setAdj(parseFloat(b.dataset.d)); s.querySelector("#adjV").textContent = adjTxt(); });
+  s.querySelectorAll("[data-a]").forEach(b => b.onclick = () => lyricsAction(b.dataset.a));
+}
+
+/* =====================================================================
+   Library / playlist rendering
+   ===================================================================== */
+function sortedTracks() {
+  return [...tracks.values()].sort((a, b) => a.title.localeCompare(b.title, "id", { sensitivity: "base" }));
+}
+function filterTracks(list) {
+  const q = $("#q").value.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter(t => (t.title + " " + t.artist + " " + t.album + " " + t.file).toLowerCase().includes(q));
+}
+function trackRow(t, extraData = "") {
+  const cu = coverUrl(t);
+  return `<div class="row${cur && cur.id === t.id ? " playing" : ""}" data-id="${t.id}" ${extraData}>
+    <div class="thumb" ${cu ? `style="background-image:url('${cu}')"` : ""}>${cu ? "" : icon("note")}</div>
+    <div class="meta"><div class="ttl">${esc(t.title)}</div><div class="sub">${esc(t.artist || "Artis tidak dikenal")}${t.duration ? " · " + fmt(t.duration) : ""}</div></div>
+    <button class="more" data-menu="${t.id}">${icon("dots")}</button></div>`;
+}
+function render() {
+  $("#vSongs").classList.toggle("hidden", view !== "songs");
+  $("#vPlaylists").classList.toggle("hidden", view !== "playlists");
+  $("#vPlaylist").classList.toggle("hidden", view !== "playlist");
+  $("#searchBox").classList.toggle("hidden", view === "playlists");
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === (view === "playlist" ? "playlists" : view)));
+  if (view === "songs") renderSongs();
+  else if (view === "playlists") renderPlaylists();
+  else renderPlaylist();
+}
+function renderSongs(denied) {
+  const el = $("#vSongs");
+  if (!tracks.size && NATIVE) {
+    el.innerHTML = `<div class="empty">${icon("note")}<h3>${denied ? "Izin dibutuhkan" : "Belum ada lagu"}</h3>
+      <p>${denied ? "Aplikasi perlu izin <b>Musik dan audio</b> untuk membaca lagu di HP. Jika tombol di bawah tidak memunculkan permintaan izin, buka Setelan HP → Aplikasi → Playsify → Izin." : "Simpan file MP3 di HP (misalnya folder Music atau Download), lalu pindai. Lagu tetap di folder aslinya, tidak disalin."}</p>
+      <button class="btn" data-act="scan">${icon("search")}Pindai musik di HP</button>
+      <div style="margin-top:10px"><button class="btn ghost" data-act="files">${icon("file")}Pilih file manual</button></div></div>`;
+    return;
+  }
+  if (!tracks.size) {
+    el.innerHTML = `<div class="empty">${icon("note")}<h3>Belum ada lagu</h3><p>Pilih file MP3 dari memori HP. Lagu disimpan di aplikasi ini, jadi tetap ada saat dibuka lagi.</p>
+      <button class="btn" data-act="files">${icon("plus")}Pilih file lagu</button>
+      <div style="margin-top:10px"><button class="btn ghost" data-act="folder">${icon("folder")}Pilih satu folder</button></div></div>`;
+    return;
+  }
+  const list = filterTracks(sortedTracks());
+  el.innerHTML = `<div class="bar"><button class="btn" data-act="playall">${icon("play")}Putar semua</button>
+    <button class="btn ghost" data-act="shuffleall">${icon("shuffle")}Acak</button></div>
+    <div class="count">${list.length} lagu</div>` + list.map(t => trackRow(t)).join("");
+  el._ids = list.map(t => t.id);
+}
+function renderPlaylists() {
+  const el = $("#vPlaylists");
+  el.innerHTML = `<div class="bar"><button class="btn" data-act="newpl">${icon("plus")}Playlist baru</button></div>` +
+    (playlists.length ? playlists.slice().sort((a, b) => a.name.localeCompare(b.name, "id")).map(pl => {
+      const first = pl.trackIds.map(id => tracks.get(id)).find(t => t && t.cover);
+      const cu = first ? coverUrl(first) : null;
+      return `<div class="row" data-pl="${pl.id}"><div class="thumb" ${cu ? `style="background-image:url('${cu}')"` : ""}>${cu ? "" : icon("queue")}</div>
+        <div class="meta"><div class="ttl">${esc(pl.name)}</div><div class="sub">${pl.trackIds.filter(id => tracks.has(id)).length} lagu</div></div>
+        <button class="more" data-plmenu="${pl.id}">${icon("dots")}</button></div>`;
+    }).join("") : `<div class="empty"><p>Belum ada playlist. Buat playlist, lalu tambahkan lagu lewat tombol ⋮ di daftar lagu.</p></div>`);
+}
+function renderPlaylist() {
+  const pl = playlists.find(x => x.id === openPlaylistId);
+  const el = $("#vPlaylist");
+  if (!pl) { view = "playlists"; render(); return; }
+  const list = filterTracks(pl.trackIds.map(id => tracks.get(id)).filter(Boolean));
+  el.innerHTML = `<div class="plhead"><button class="back" data-act="backpl">${icon("back")}Playlist</button>
+    <h2>${esc(pl.name)}</h2><div class="sub">${pl.trackIds.filter(id => tracks.has(id)).length} lagu</div></div>
+    <div class="bar"><button class="btn" data-act="plplay">${icon("play")}Putar</button><button class="btn ghost" data-act="plshuffle">${icon("shuffle")}Acak</button>
+    <button class="btn ghost" data-act="pladd">${icon("plus")}Tambah lagu</button></div>` +
+    (list.length ? list.map(t => trackRow(t, `data-inpl="1"`)).join("") : `<div class="empty"><p>Playlist masih kosong.</p></div>`);
+  el._ids = list.map(t => t.id);
+}
+function markPlaying() {
+  document.querySelectorAll(".row[data-id]").forEach(r => r.classList.toggle("playing", !!cur && r.dataset.id === cur.id));
+}
+
+/* ---------- list interactions ---------- */
+document.querySelector("main").addEventListener("click", async e => {
+  const act = e.target.closest("[data-act]");
+  if (act) return mainAction(act.dataset.act);
+  const menu = e.target.closest("[data-menu]");
+  if (menu) return trackMenu(menu.dataset.menu, !!menu.closest("[data-inpl]"));
+  const plmenu = e.target.closest("[data-plmenu]");
+  if (plmenu) return playlistMenu(plmenu.dataset.plmenu);
+  const plRow = e.target.closest("[data-pl]");
+  if (plRow) { openPlaylistId = plRow.dataset.pl; view = "playlist"; $("#q").value = ""; render(); window.scrollTo(0, 0); return; }
+  const row = e.target.closest(".row[data-id]");
+  if (row) {
+    const sec = row.closest("section"); const ids = sec._ids || [];
+    const name = view === "playlist" ? (playlists.find(x => x.id === openPlaylistId) || {}).name : "Semua lagu";
+    playQueue(ids, ids.indexOf(row.dataset.id), name);
+  }
+});
+async function mainAction(a) {
+  const pl = playlists.find(x => x.id === openPlaylistId);
+  switch (a) {
+    case "files": $("#fFiles").value = ""; $("#fFiles").click(); break;
+    case "scan": nativeScan(true); break;
+    case "folder": $("#fFolder").value = ""; $("#fFolder").click(); break;
+    case "playall": { const ids = $("#vSongs")._ids; if (ids.length) { settings.shuffle = false; saveSettings(); syncModeBtns(); playQueue(ids, 0, "Semua lagu"); } break; }
+    case "shuffleall": { const ids = $("#vSongs")._ids; if (ids.length) { settings.shuffle = true; saveSettings(); syncModeBtns(); playQueue(ids, Math.floor(Math.random() * ids.length), "Semua lagu"); } break; }
+    case "newpl": { const n = await askText("Nama playlist baru", "", "mis. Santai sore"); if (n) { await createPlaylist(n); render(); } break; }
+    case "backpl": view = "playlists"; render(); break;
+    case "plplay": case "plshuffle": {
+      const ids = $("#vPlaylist")._ids; if (!ids.length) return;
+      settings.shuffle = a === "plshuffle"; saveSettings(); syncModeBtns();
+      playQueue(ids, settings.shuffle ? Math.floor(Math.random() * ids.length) : 0, pl.name); break;
+    }
+    case "pladd": pickSongsForPlaylist(pl); break;
+  }
+}
+async function createPlaylist(name, ids = []) {
+  const pl = { id: "p-" + uid(), name, trackIds: ids, created: Date.now() };
+  await dbPut("playlists", pl); playlists.push(pl); toast(`Playlist "${name}" dibuat`); return pl;
+}
+function trackMenu(id, inPlaylist) {
+  const t = tracks.get(id); if (!t) return;
+  const s = openSheet(`<h3>${esc(t.title)}</h3><p style="margin-top:-6px">${esc(t.artist || "")}</p>
+    <button class="opt" data-o="next">${icon("queue")}Putar berikutnya</button>
+    <button class="opt" data-o="addpl">${icon("list")}Tambah ke playlist</button>
+    <button class="opt" data-o="edit">${icon("edit")}Ubah judul / artis</button>
+    ${inPlaylist ? `<button class="opt" data-o="rmpl">${icon("trash")}Hapus dari playlist ini</button>` : ""}
+    <button class="opt danger" data-o="del">${icon("trash")}${t.path ? "Sembunyikan dari pustaka" : "Hapus dari pustaka"}</button>`);
+  s.querySelectorAll("[data-o]").forEach(b => b.onclick = async () => {
+    const o = b.dataset.o;
+    if (o === "next") {
+      closeSheet();
+      if (!cur) { playQueue([id], 0, ""); return; }
+      queue.splice(qi + 1, 0, id); toast("Akan diputar berikutnya");
+    } else if (o === "addpl") addToPlaylistSheet([id]);
+    else if (o === "edit") {
+      const title = await askText("Judul lagu", t.title); if (title === undefined) return;
+      const artist = await askText("Nama artis", t.artist); if (artist === undefined) return;
+      t.title = title || t.title; t.artist = artist; t.edited = true; await dbPut("tracks", t); render(); if (cur && cur.id === t.id) updateNowPlaying();
+      toast("Disimpan");
+    } else if (o === "rmpl") {
+      const pl = playlists.find(x => x.id === openPlaylistId);
+      pl.trackIds = pl.trackIds.filter(x => x !== id); await dbPut("playlists", pl); closeSheet(); render();
+    } else if (o === "del") {
+      if (t.path) {
+        if (!(await confirmBox("Sembunyikan lagu?", `"${t.title}" tidak akan tampil lagi di aplikasi. File aslinya di HP tidak dihapus. Bisa dimunculkan lagi lewat Pengaturan.`, "Sembunyikan"))) return;
+        hiddenIds.add(id); saveHidden();
+        await deleteTrack(id); render(); toast("Lagu disembunyikan");
+        return;
+      }
+      if (!(await confirmBox("Hapus lagu?", `"${t.title}" akan dihapus dari aplikasi (file asli di HP tidak ikut terhapus).`))) return;
+      await deleteTrack(id); render(); toast("Lagu dihapus");
+    }
+  });
+}
+async function deleteTrack(id) {
+  await dbDel("tracks", id); await dbDel("lyrics", id);
+  tracks.delete(id);
+  if (coverUrls.has(id)) { URL.revokeObjectURL(coverUrls.get(id)); coverUrls.delete(id); }
+  for (const pl of playlists) if (pl.trackIds.includes(id)) { pl.trackIds = pl.trackIds.filter(x => x !== id); await dbPut("playlists", pl); }
+  const qpos = queue.indexOf(id);
+  if (qpos >= 0) { queue.splice(qpos, 1); if (qpos < qi) qi--; }
+  if (cur && cur.id === id) { audio.pause(); audio.removeAttribute("src"); cur = null; $("#mini").classList.add("hidden"); closePlayer(); }
+}
+function addToPlaylistSheet(ids) {
+  const s = openSheet(`<h3>Tambah ke playlist</h3>
+    <button class="opt" data-new="1">${icon("plus")}Playlist baru…</button>
+    ${playlists.map(pl => `<button class="opt" data-pid="${pl.id}">${icon("queue")}${esc(pl.name)}</button>`).join("")}`);
+  s.querySelector("[data-new]").onclick = async () => {
+    const n = await askText("Nama playlist baru"); if (!n) return;
+    await createPlaylist(n, ids.slice()); render();
+  };
+  s.querySelectorAll("[data-pid]").forEach(b => b.onclick = async () => {
+    const pl = playlists.find(x => x.id === b.dataset.pid);
+    const before = pl.trackIds.length;
+    ids.forEach(id => { if (!pl.trackIds.includes(id)) pl.trackIds.push(id); });
+    await dbPut("playlists", pl); closeSheet(); render();
+    toast(pl.trackIds.length > before ? `Ditambahkan ke "${pl.name}"` : "Lagu sudah ada di playlist itu");
+  });
+}
+function playlistMenu(pid) {
+  const pl = playlists.find(x => x.id === pid); if (!pl) return;
+  const s = openSheet(`<h3>${esc(pl.name)}</h3>
+    <button class="opt" data-o="rename">${icon("edit")}Ganti nama</button>
+    <button class="opt danger" data-o="del">${icon("trash")}Hapus playlist</button>`);
+  s.querySelector('[data-o="rename"]').onclick = async () => {
+    const n = await askText("Ganti nama playlist", pl.name); if (!n) return;
+    pl.name = n; await dbPut("playlists", pl); render();
+  };
+  s.querySelector('[data-o="del"]').onclick = async () => {
+    if (!(await confirmBox("Hapus playlist?", `Playlist "${pl.name}" dihapus. Lagu-lagunya tetap ada di pustaka.`))) return;
+    await dbDel("playlists", pid); playlists = playlists.filter(x => x.id !== pid); render();
+  };
+}
+function pickSongsForPlaylist(pl) {
+  const all = sortedTracks().filter(t => !pl.trackIds.includes(t.id));
+  if (!all.length) { toast("Semua lagu sudah ada di playlist ini"); return; }
+  const chosen = new Set();
+  const s = openSheet(`<h3>Tambah lagu ke "${esc(pl.name)}"</h3>
+    <label class="field"><input id="pkQ" placeholder="Cari…"></label><div id="pkL"></div>
+    <div class="actions" style="position:sticky;bottom:0;background:var(--bg2);padding:10px 0"><button class="btn ghost" data-x="0">Batal</button><button class="btn" data-x="1">Tambah (<span id="pkN">0</span>)</button></div>`);
+  const draw = () => {
+    const q = s.querySelector("#pkQ").value.toLowerCase();
+    s.querySelector("#pkL").innerHTML = all.filter(t => (t.title + " " + t.artist).toLowerCase().includes(q)).map(t =>
+      `<label class="switch" style="padding:8px 10px"><span class="meta"><div class="ttl">${esc(t.title)}</div><div class="sub">${esc(t.artist)}</div></span>
+       <input type="checkbox" value="${t.id}" ${chosen.has(t.id) ? "checked" : ""}></label>`).join("");
+  };
+  draw();
+  s.querySelector("#pkQ").oninput = draw;
+  s.querySelector("#pkL").addEventListener("change", e => { if (e.target.checked) chosen.add(e.target.value); else chosen.delete(e.target.value); s.querySelector("#pkN").textContent = chosen.size; });
+  s.querySelector('[data-x="0"]').onclick = () => closeSheet();
+  s.querySelector('[data-x="1"]').onclick = async () => {
+    pl.trackIds.push(...chosen); await dbPut("playlists", pl); closeSheet(); render(); toast(`${chosen.size} lagu ditambahkan`);
+  };
+}
+
+/* =====================================================================
+   Settings
+   ===================================================================== */
+async function openSettings() {
+  let usage = "";
+  try { const e = await navigator.storage.estimate(); usage = `${(e.usage / 1048576).toFixed(0)} MB terpakai dari ±${(e.quota / 1073741824).toFixed(1)} GB`; } catch {}
+  const s = openSheet(`<h3>Pengaturan</h3>
+    <label class="switch"><span>Cari lirik otomatis saat lagu diputar</span><input type="checkbox" id="stAuto" ${settings.autoLyrics ? "checked" : ""}></label>
+    <p style="font-size:13px">${esc(tracks.size + " lagu · " + playlists.length + " playlist")}${usage ? "<br>" + esc(usage) : ""}</p>
+    ${NATIVE ? `<button class="opt" data-o="scan">${icon("search")}Pindai ulang musik di HP</button>
+    ${hiddenIds.size ? `<button class="opt" data-o="unhide">${icon("note")}Munculkan lagi ${hiddenIds.size} lagu yang disembunyikan</button>` : ""}` : `
+    <button class="opt" data-o="files">${icon("plus")}Tambah file lagu</button>
+    <button class="opt" data-o="folder">${icon("folder")}Tambah dari folder</button>`}
+    <button class="opt" data-o="bulk">${icon("lyrics")}Cari lirik untuk semua lagu (yang belum ada)</button>
+    <button class="opt danger" data-o="wipe">${icon("trash")}Hapus semua data aplikasi</button>
+    <p style="font-size:12px;margin-top:12px">Lirik dari lrclib.net (gratis, komunitas). File asli di HP tidak pernah diubah atau dihapus.</p>`);
+  s.querySelector("#stAuto").onchange = e => { settings.autoLyrics = e.target.checked; saveSettings(); };
+  const on = (k, f) => { const b = s.querySelector(`[data-o="${k}"]`); if (b) b.onclick = f; };
+  on("files", () => { closeSheet(); mainAction("files"); });
+  on("folder", () => { closeSheet(); mainAction("folder"); });
+  on("scan", () => { closeSheet(); nativeScan(true); });
+  on("unhide", () => { hiddenIds.clear(); saveHidden(); closeSheet(); nativeScan(true); });
+  s.querySelector('[data-o="bulk"]').onclick = () => { closeSheet(); bulkLyrics(); };
+  s.querySelector('[data-o="wipe"]').onclick = async () => {
+    if (!(await confirmBox("Hapus semua?", "Semua lagu, playlist, dan lirik di aplikasi ini akan dihapus. File asli di HP tetap aman."))) return;
+    audio.pause(); await dbClear("tracks"); await dbClear("playlists"); await dbClear("lyrics");
+    tracks.clear(); playlists = []; cur = null; queue = []; $("#mini").classList.add("hidden"); render(); toast("Semua data dihapus");
+    if (NATIVE) nativeScan(true);
+  };
+}
+async function bulkLyrics() {
+  if (!navigator.onLine) { toast("Sedang offline"); return; }
+  const have = new Set((await dbAll("lyrics")).map(r => r.trackId));
+  const todo = sortedTracks().filter(t => !have.has(t.id));
+  if (!todo.length) { toast("Semua lagu sudah punya lirik"); return; }
+  const busy = showBusy("Mencari lirik…"); let found = 0;
+  for (let k = 0; k < todo.length; k++) {
+    busy.update(`${k + 1} / ${todo.length} · ditemukan ${found}`, (k + 1) / todo.length, todo[k].title);
+    try { const r = await autoFindLyrics(todo[k], { silent: true }); if (r) found++; } catch {}
+  }
+  busy.close(); toast(`Lirik ditemukan untuk ${found} dari ${todo.length} lagu`);
+}
+
+/* =====================================================================
+   Laporan crash (APK)
+   ===================================================================== */
+function showCrashReport(text) {
+  const s = openSheet(`<h3>Aplikasi sempat tertutup paksa</h3>
+    <p>Berikut catatan penyebabnya. Ketuk <b>Salin</b>, lalu kirim ke Claude agar bisa diperbaiki.</p>
+    <textarea readonly id="crashTxt" style="min-height:220px;font-size:11px">${esc(text)}</textarea>
+    <div class="actions"><button class="btn ghost" data-x="0">Tutup</button><button class="btn" data-x="1">Salin</button></div>`);
+  s.querySelector('[data-x="0"]').onclick = () => closeSheet();
+  s.querySelector('[data-x="1"]').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); toast("Catatan crash disalin"); }
+    catch { const t = s.querySelector("#crashTxt"); t.focus(); t.select(); toast("Tekan lama teks lalu pilih Salin"); }
+  };
+}
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+function openPlayer() { if (!cur) return; $("#player").classList.add("open"); $("#player").setAttribute("aria-hidden", "false"); lyrActive = -1; history_push(); }
+function closePlayer() { $("#player").classList.remove("open"); $("#player").setAttribute("aria-hidden", "true"); }
+// Android back button closes sheet/player instead of leaving the app
+function history_push() { try { window.history.pushState({ p: 1 }, ""); } catch {} }
+window.addEventListener("popstate", () => {
+  if (sheetEl) { closeSheet(); history_push(); return; }
+  if ($("#player").classList.contains("open")) { closePlayer(); return; }
+  if (view === "playlist") { view = "playlists"; render(); history_push(); }
+});
+
+function syncModeBtns() {
+  $("#bShuffle").className = "iconbtn " + (settings.shuffle ? "act" : "dim");
+  const r = $("#bRepeat");
+  r.className = "iconbtn " + (settings.repeat === "off" ? "dim" : "act") + (settings.repeat === "one" ? " rep1" : "");
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => { view = b.dataset.tab; render(); });
+$("#q").addEventListener("input", () => render());
+$("#bAdd").onclick = () => {
+  if (NATIVE) {
+    const s = openSheet(`<h3>Tambah lagu</h3>
+      <button class="opt" data-o="scan">${icon("search")}Pindai ulang musik di HP</button>
+      <button class="opt" data-o="files">${icon("file")}Pilih file manual (disalin ke aplikasi)</button>
+      <p style="font-size:12px">Lagu baru yang Anda simpan di HP muncul setelah dipindai ulang. Pemindaian juga berjalan otomatis setiap aplikasi dibuka.</p>`);
+    s.querySelector('[data-o="scan"]').onclick = () => { closeSheet(); nativeScan(true); };
+    s.querySelector('[data-o="files"]').onclick = () => { closeSheet(); mainAction("files"); };
+    return;
+  }
+  const s = openSheet(`<h3>Tambah lagu</h3>
+    <button class="opt" data-o="files">${icon("file")}Pilih file (bisa banyak sekaligus)</button>
+    <button class="opt" data-o="folder">${icon("folder")}Pilih satu folder</button>
+    <p style="font-size:12px">Tip: di pemilih file Android, tekan lama satu lagu lalu centang lagu lain untuk memilih banyak.</p>`);
+  s.querySelector('[data-o="files"]').onclick = () => { closeSheet(); mainAction("files"); };
+  s.querySelector('[data-o="folder"]').onclick = () => { closeSheet(); mainAction("folder"); };
+};
+$("#bSettings").onclick = openSettings;
+$("#fFiles").onchange = e => importFiles(e.target.files);
+$("#fFolder").onchange = e => importFiles(e.target.files);
+$("#mMeta").onclick = openPlayer; $("#mThumb").onclick = openPlayer;
+$("#mLyr").onclick = () => { if (!settings.showLyrics) toggleLyrics(); openPlayer(); };
+$("#mPlay").onclick = togglePlay; $("#mNext").onclick = () => next(false);
+$("#pClose").onclick = () => { if (window.history.state && window.history.state.p) window.history.back(); else closePlayer(); };
+$("#bPlay").onclick = togglePlay; $("#bNext").onclick = () => next(false); $("#bPrev").onclick = prev;
+$("#bShuffle").onclick = () => { settings.shuffle = !settings.shuffle; saveSettings(); syncModeBtns(); toast(settings.shuffle ? "Acak aktif" : "Acak mati"); };
+$("#bRepeat").onclick = () => {
+  settings.repeat = settings.repeat === "off" ? "all" : settings.repeat === "all" ? "one" : "off"; saveSettings(); syncModeBtns();
+  toast({ off: "Ulangi mati", all: "Ulangi semua", one: "Ulangi satu lagu" }[settings.repeat]);
+};
+$("#bLyrics").onclick = toggleLyrics;
+$("#bLyrOpts").onclick = lyricsOptions;
+$("#bKaraoke").onclick = () => { if (!karaOn) setKaraoke(true); karaokeSheet(); };
+$("#pMore").onclick = () => { if (cur) trackMenu(cur.id, false); };
+const seekEl = $("#seek");
+seekEl.addEventListener("input", () => { seeking = true; const d = audio.duration || 0; $("#tCur").textContent = fmt(seekEl.value / 1000 * d); seekEl.style.setProperty("--p", seekEl.value / 10 + "%"); });
+seekEl.addEventListener("change", () => { const d = audio.duration || 0; audio.currentTime = seekEl.value / 1000 * d; seeking = false; lyrUserScroll = 0; updatePositionState(); });
+// swipe down on player to close
+(() => { let y0 = null; const pl = $("#player");
+  pl.addEventListener("touchstart", e => { if (e.target.closest("#lyr,#seek")) { y0 = null; return; } y0 = e.touches[0].clientY; }, { passive: true });
+  pl.addEventListener("touchend", e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) $("#pClose").click(); y0 = null; }, { passive: true });
+})();
+
+/* ---------------- boot ---------------- */
+(async () => {
+  try {
+    db = await openDB();
+    const [ts, pls] = await Promise.all([dbAll("tracks"), dbAll("playlists")]);
+    ts.forEach(t => tracks.set(t.id, t)); playlists = pls;
+  } catch (e) {
+    console.error(e);
+    $("#vSongs").innerHTML = `<div class="empty"><p>Penyimpanan browser tidak tersedia (mode penyamaran?). Aplikasi tetap bisa dicoba, tapi lagu tidak tersimpan.</p></div>`;
+  }
+  syncModeBtns(); render();
+  if (NATIVE) {
+    nativeScan(false);
+    try {
+      const r = await CapNative.MusicLibrary.getLastCrash();
+      if (r && r.crash) setTimeout(() => showCrashReport(r.crash), 600);
+    } catch (e) { console.warn(e); }
+  }
+  else if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Playsify</string>
+    <string name="title_activity_main">Playsify</string>
+    <string name="package_name">id.my.omniapp.musik</string>
+    <string name="custom_url_scheme">id.my.omniapp.musik</string>
+</resources>
